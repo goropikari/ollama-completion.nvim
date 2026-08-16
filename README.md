@@ -44,6 +44,7 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
     model = 'qwen2.5-coder:3b',     -- Ollama model name
     url = 'http://localhost:11434', -- Ollama API endpoint
     accept_key = '<Tab>',           -- Key to accept the current suggestion
+    accept_line_key = '<S-Tab>',    -- Key to accept only the first line of the suggestion
     debounce_ms = 500,              -- Wait time before calling LLM (ms)
     context_lines_before = 50,      -- Number of lines before cursor for context
     context_lines_after = 50,       -- Number of lines after cursor for context
@@ -78,8 +79,9 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
 1. **Trigger**: Suggestions appear automatically as you type in **Insert Mode** after the debounce period.
 2. **Visual**: The suggestion is displayed as "virtual text" (ghost text) after the cursor.
 3. **Accept**: Press your configured `accept_key` (default: `<Tab>`) to insert the suggestion into your buffer.
-4. **Reject**: Continue typing or leave Insert Mode to clear the current suggestion.
-5. **Reconnect**: If Ollama is unreachable, automatic requests pause after the first failed attempt. Run `:OllamaCompletionReconnect` to allow another connection attempt.
+4. **Accept first line**: Press your configured `accept_line_key` (default: `<S-Tab>`) to insert only the first suggested line; the rest stays visible as ghost text, and pressing the key again accepts the next one. `<Tab>` still accepts everything at once.
+5. **Reject**: Continue typing or leave Insert Mode to clear the current suggestion.
+6. **Reconnect**: If Ollama is unreachable, automatic requests pause after the first failed attempt. Run `:OllamaCompletionReconnect` to allow another connection attempt.
 
 ## Commands
 
@@ -102,6 +104,7 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
 | `model` | `string` | Ollama model name. |
 | `url` | `string` | Ollama API endpoint. |
 | `accept_key` | `string` | Key used to accept the current suggestion. |
+| `accept_line_key` | `string` | Key used to accept only the first line of the suggestion. |
 | `debounce_ms` | `number` | Delay before sending a completion request. |
 | `context_lines_before` | `number` | Number of context lines collected before the cursor. |
 | `context_lines_after` | `number` | Number of context lines collected after the cursor. |

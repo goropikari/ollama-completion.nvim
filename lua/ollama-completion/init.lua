@@ -16,19 +16,33 @@ function M.setup(opts)
   -- 3. Define highlight group for completion virtual text
   vim.api.nvim_set_hl(0, 'OllamaCompletion', { fg = config.options.highlight_color })
 
-  -- 4. Set keymap to accept completion (e.g., <Tab>) in insert and normal mode
-  ---@type string
-  local accept_key = config.options.accept_key
-  local function accept_completion()
-    -- Try to accept current completion
-    if not completion.accept() then
-      -- If no completion to accept, feed the original key (like <Tab>)
-      local key = vim.api.nvim_replace_termcodes(accept_key, true, true, true)
-      vim.api.nvim_feedkeys(key, 'n', true)
+  -- 4. Set keymaps to accept completion in insert mode.
+  --    When no suggestion is pending, the original key is fed through
+  --    (e.g., <Tab> still inserts a tab).
+  local function accept_handler(accept_fn, key)
+    return function()
+      -- Try to accept the current completion
+      if not accept_fn() then
+        -- No completion to accept: feed the original key
+        local original = vim.api.nvim_replace_termcodes(key, true, true, true)
+        vim.api.nvim_feedkeys(original, 'n', true)
+      end
     end
   end
 
-  vim.keymap.set('i', accept_key, accept_completion, { silent = true, desc = 'Accept Ollama completion' })
+  ---@type string
+  local accept_key = config.options.accept_key
+  vim.keymap.set('i', accept_key, accept_handler(completion.accept, accept_key), {
+    silent = true,
+    desc = 'Accept Ollama completion',
+  })
+
+  ---@type string
+  local accept_line_key = config.options.accept_line_key
+  vim.keymap.set('i', accept_line_key, accept_handler(completion.accept_line, accept_line_key), {
+    silent = true,
+    desc = 'Accept first line of Ollama completion',
+  })
 
   vim.api.nvim_create_user_command('OllamaCompletionReconnect', function()
     llm.resume()

@@ -15,6 +15,12 @@ local current_completion = ''
 --- Debounce timer
 ---@type uv.uv_timer_t|nil
 local timer = nil
+--- Whether auto-triggering is suppressed while a suggestion is being consumed line by line
+---@type boolean
+local consumer_mode = false
+--- Timer that re-arms auto-triggering shortly after a line accept
+---@type uv.uv_timer_t|nil
+local consumer_timer = nil
 --- Spinner animation timer
 ---@type uv.uv_timer_t|nil
 local spinner_timer = nil
@@ -33,6 +39,12 @@ local spinner_extmark_id = nil
 
 --- Clear current completion and virtual text
 function M.clear()
+  consumer_mode = false
+  if consumer_timer then
+    consumer_timer:stop()
+    consumer_timer:close()
+    consumer_timer = nil
+  end
   if timer then
     timer:stop()
     timer:close()
@@ -212,6 +224,77 @@ function M.accept()
   return true
 end
 
+--- Accept the first line of the current completion and insert it into the buffer.
+--- Text after the cursor stays in place, sliding down as lines are accepted, so
+--- line-by-line acceptance reproduces a full accept.
+---@return boolean success True if the first line was accepted, false otherwise
+function M.accept_line()
+  if current_completion == '' then
+    return false
+  end
+
+  local cursor_pos = vim.api.nvim_win_get_cursor(0)
+  local row = cursor_pos[1]
+  local col = cursor_pos[2]
+
+  local lines = vim.split(current_completion, '\n')
+
+  -- Indent for the next line, if any.
+  local indent = ''
+  if #lines > 1 then
+    indent = lines[2]:match('^%s*') or ''
+  end
+
+  -- Insert this line; when more lines remain, also insert the newline and the
+  -- next line's indentation so any suffix text slides down to the next line
+  local replace = { lines[1] }
+  if #lines > 1 then
+    table.insert(replace, indent)
+  end
+
+  local ok = pcall(vim.api.nvim_buf_set_text, 0, row - 1, col, row - 1, col, replace)
+  if not ok then
+    return false
+  end
+
+  if #lines > 1 then
+    -- Strip the already-inserted indentation from the line shown as ghost text
+    local remaining_lines = vim.list_slice(lines, 2)
+    remaining_lines[1] = lines[2]:sub(#indent + 1)
+    local remaining = table.concat(remaining_lines, '\n')
+
+    if remaining == '' then
+      vim.api.nvim_win_set_cursor(0, { row + 1, #indent })
+      M.clear()
+    else
+      -- Move to the fresh line and keep the rest of the suggestion visible.
+      consumer_mode = true
+      vim.api.nvim_win_set_cursor(0, { row + 1, #indent })
+      M.display(remaining)
+      consumer_mode = true
+      if consumer_timer then
+        consumer_timer:stop()
+        consumer_timer:close()
+      end
+      consumer_timer = uv.new_timer()
+      consumer_timer:start(
+        50,
+        0,
+        vim.schedule_wrap(function()
+          consumer_mode = false
+          consumer_timer = nil
+        end)
+      )
+    end
+  else
+    -- Last line: cursor to the end of the inserted text
+    vim.api.nvim_win_set_cursor(0, { row, col + #lines[1] })
+    M.clear()
+  end
+
+  return true
+end
+
 --- Setup autocommands for automatic completion triggering
 function M.setup_autocmds()
   local group = vim.api.nvim_create_augroup('OllamaCompletion', { clear = true })
@@ -228,6 +311,10 @@ function M.setup_autocmds()
   vim.api.nvim_create_autocmd({ 'CursorMovedI' }, {
     group = group,
     callback = function()
+      if consumer_mode then
+        return
+      end
+
       M.clear()
 
       timer = uv.new_timer()
