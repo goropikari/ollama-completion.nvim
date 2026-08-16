@@ -43,6 +43,7 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
   opts = {
     model = 'qwen2.5-coder:3b',     -- Ollama model name
     url = 'http://localhost:11434', -- Ollama API endpoint
+    enable_at_startup = true,       -- Start with completion enabled
     accept_key = '<Tab>',           -- Key to accept the current suggestion
     accept_line_key = '<S-Tab>',    -- Key to accept only the first line of the suggestion
     debounce_ms = 500,              -- Wait time before calling LLM (ms)
@@ -87,6 +88,9 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
 
 | Command | Description |
 | --- | --- |
+| `:OllamaCompletionEnable` | Enable completion (registers the triggering autocommands). |
+| `:OllamaCompletionDisable` | Disable completion and clear any pending suggestion. |
+| `:OllamaCompletionToggle` | Toggle completion on/off. |
 | `:OllamaCompletionReconnect` | Resume requests after a connection failure and immediately try one new completion request. |
 
 ## Lua API
@@ -103,6 +107,7 @@ The plugin uses sensible defaults, but you can override any setting via `opts`. 
 | --- | --- | --- |
 | `model` | `string` | Ollama model name. |
 | `url` | `string` | Ollama API endpoint. |
+| `enable_at_startup` | `boolean` | Start with completion enabled (default `true`). |
 | `accept_key` | `string` | Key used to accept the current suggestion. |
 | `accept_line_key` | `string` | Key used to accept only the first line of the suggestion. |
 | `debounce_ms` | `number` | Delay before sending a completion request. |

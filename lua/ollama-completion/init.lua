@@ -10,8 +10,11 @@ local M = {}
 function M.setup(opts)
   -- 1. Setup config
   config.setup(opts)
-  -- 2. Setup autocommands to trigger completion on movement
-  completion.setup_autocmds()
+  -- 2. Setup autocommands to trigger completion on movement,
+  --    unless the plugin starts disabled
+  if config.options.enable_at_startup then
+    completion.setup_autocmds()
+  end
 
   -- 3. Define highlight group for completion virtual text
   vim.api.nvim_set_hl(0, 'OllamaCompletion', { fg = config.options.highlight_color })
@@ -42,6 +45,24 @@ function M.setup(opts)
   vim.keymap.set('i', accept_line_key, accept_handler(completion.accept_line, accept_line_key), {
     silent = true,
     desc = 'Accept first line of Ollama completion',
+  })
+
+  vim.api.nvim_create_user_command('OllamaCompletionEnable', function()
+    completion.enable()
+  end, {
+    desc = 'Enable Ollama completion',
+  })
+
+  vim.api.nvim_create_user_command('OllamaCompletionDisable', function()
+    completion.disable()
+  end, {
+    desc = 'Disable Ollama completion',
+  })
+
+  vim.api.nvim_create_user_command('OllamaCompletionToggle', function()
+    completion.toggle()
+  end, {
+    desc = 'Toggle Ollama completion',
   })
 
   vim.api.nvim_create_user_command('OllamaCompletionReconnect', function()

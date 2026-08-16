@@ -12,6 +12,9 @@ local ns_id = vim.api.nvim_create_namespace('ollama_completion')
 --- Store current completion content
 ---@type string
 local current_completion = ''
+--- Whether the plugin is enabled (autocommands registered, triggers active)
+---@type boolean
+local enabled = false
 --- Debounce timer
 ---@type uv.uv_timer_t|nil
 local timer = nil
@@ -133,6 +136,9 @@ end
 --- Trigger LLM generation for completion
 ---@param force? boolean Skip cursor-based trigger guards when true
 function M.trigger(force)
+  if not enabled then
+    return
+  end
   if llm.is_suspended() then
     M.clear()
     return
@@ -167,6 +173,9 @@ end
 --- Display the completion response as virtual text
 ---@param completion string The text to display as virtual text
 function M.display(completion)
+  if not enabled then
+    return
+  end
   local mode = vim.api.nvim_get_mode().mode
   -- Only display in insert mode
   if mode ~= 'i' then
@@ -297,6 +306,7 @@ end
 
 --- Setup autocommands for automatic completion triggering
 function M.setup_autocmds()
+  enabled = true
   local group = vim.api.nvim_create_augroup('OllamaCompletion', { clear = true })
 
   -- Clear completion when leaving relevant modes or the buffer
@@ -330,6 +340,39 @@ function M.setup_autocmds()
       )
     end,
   })
+end
+
+--- Enable the plugin: register the completion-triggering autocommands
+function M.enable()
+  if enabled then
+    return
+  end
+  M.setup_autocmds()
+end
+
+--- Disable the plugin: stop triggers and clear any pending completion
+function M.disable()
+  if not enabled then
+    return
+  end
+  enabled = false
+  M.clear()
+  vim.api.nvim_clear_autocmds({ group = 'OllamaCompletion' })
+end
+
+--- Toggle whether the plugin is enabled
+function M.toggle()
+  if enabled then
+    M.disable()
+  else
+    M.enable()
+  end
+end
+
+--- Check whether the plugin is enabled
+---@return boolean
+function M.is_enabled()
+  return enabled
 end
 
 return M
