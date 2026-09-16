@@ -12,7 +12,9 @@ local M = {}
 ---@class OllamaCompletionOptions
 ---@field model? string Ollama model to use
 ---@field url? string Ollama API URL
+---@field enable_at_startup? boolean Whether the plugin starts enabled
 ---@field accept_key? string Key to accept completion
+---@field accept_line_key? string Key to accept the first line of a completion
 ---@field debounce_ms? number Delay before triggering completion (ms)
 ---@field context_lines_before? number Lines of context before cursor
 ---@field context_lines_after? number Lines of context after cursor
@@ -26,7 +28,9 @@ local M = {}
 M.defaults = {
   model = 'qwen2.5-coder:3b', -- Ollama model to use
   url = 'http://localhost:11434', -- Ollama API URL
+  enable_at_startup = true, -- Enable the plugin on startup
   accept_key = '<Tab>', -- Key to accept completion
+  accept_line_key = '<S-Tab>', -- Key to accept first line of completion
   debounce_ms = 500, -- Delay before triggering completion (ms)
   context_lines_before = 50, -- Lines of context before cursor
   context_lines_after = 50, -- Lines of context after cursor
